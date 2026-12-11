@@ -15,70 +15,215 @@
 \section{Inleiding}%
 \label{sec:inleiding}
 
-Waarover zal je bachelorproef gaan? Introduceer het thema en zorg dat volgende zaken zeker duidelijk aanwezig zijn:
+In veel organisaties vormen on-premises Windows Servers nog altijd de ruggengraat van de IT-infrastructuur: ze leveren Active Directory, DNS, DHCP, bestandsdeling en interne webtoepassingen, en ze beheren centraal de clients. Microsoft raadt voor de meeste scenario's de Server Core-installatie zonder grafische interface aan, omdat die een kleiner aanvalsoppervlak heeft~\autocite{MSServerCore}. Dat is veiliger, maar het maakt beheer moeilijker: alles verloopt via PowerShell of op afstand~\autocite{MSServerCore}, en de kans op een vergeten of verkeerde instelling stijgt.
 
-\begin{itemize}
-  \item kaderen thema
-  \item de doelgroep
-  \item de probleemstelling en (centrale) onderzoeksvraag
-  \item de onderzoeksdoelstelling
-\end{itemize}
+In de praktijk gebeurt het configureren van deze servers vaak nog manueel of met losse scripts. Elke wijziging die buiten een gecontroleerd proces gebeurt, zoals een snelle fix tijdens een storing, een poort die ``tijdelijk'' opengezet wordt of een dienst die uitgeschakeld wordt om te testen, laat de server een stukje afwijken van de afgesproken configuratie. Na verloop van tijd ontstaat zo \emph{configuratiedrift}: de werkelijke instellingen wijken geleidelijk af van de oorspronkelijke, veilige toestand, vaak zonder dat iemand het merkt~\autocite{Morris2020}.
 
-Denk er aan: een typische bachelorproef is \textit{toegepast onderzoek}, wat betekent dat je start vanuit een concrete probleemsituatie in bedrijfscontext, een \textbf{casus}. Het is belangrijk om je onderwerp goed af te bakenen: je gaat voor die \textit{ene specifieke probleemsituatie} op zoek naar een goede oplossing, op basis van de huidige kennis in het vakgebied.
+\paragraph{Doelgroep en casus}
+Dit onderzoek richt zich op de systeembeheerders van een groot bedrijf dat naast zijn overige infrastructuur een beperkt aantal on-premises Windows Servers beheert, zoals domeincontrollers, bestandsservers en enkele applicatieservers. Een deel van die servers draait als Server Core. Omdat het om een klein aantal servers gaat, worden ze vaak manueel beheerd en krijgen ze minder aandacht dan de rest van de infrastructuur, terwijl ze wel kritieke diensten zoals Active Directory leveren. Het bedrijf gebruikt Group Policy, maar heeft geen centraal overzicht van de werkelijke configuratie van elke server en geen automatisch herstel bij afwijkingen. Het overweegt de overstap naar Windows Server 2025 en wil weten of een hybride beheeraanpak met Azure de moeite waard is. % TODO: vervang door een concreet bedrijf indien beschikbaar
 
-De doelgroep moet ook concreet en duidelijk zijn, dus geen algemene of vaag gedefinieerde groepen zoals \emph{bedrijven}, \emph{developers}, \emph{Vlamingen}, enz. Je richt je in elk geval op it-professionals, een bachelorproef is geen populariserende tekst. Eén specifiek bedrijf (die te maken hebben met een concrete probleemsituatie) is dus beter dan \emph{bedrijven} in het algemeen.
+\paragraph{Onderzoeksvraag}
+De centrale onderzoeksvraag luidt:
 
-Formuleer duidelijk de onderzoeksvraag! De begeleiders lezen nog steeds te veel voorstellen waarin we geen onderzoeksvraag terugvinden.
+\begin{quote}
+  \textit{In welke mate kunnen organisaties configuratiedrift binnen on-premises Windows Server 2025-omgevingen voorkomen of minimaliseren met behulp van Azure Arc en PowerShell Desired State Configuration?}
+\end{quote}
 
-Schrijf ook iets over de doelstelling. Wat zie je als het concrete eindresultaat van je onderzoek, naast de uitgeschreven scriptie? Is het een proof-of-concept, een rapport met aanbevelingen, \ldots Met welk eindresultaat kan je je bachelorproef als een succes beschouwen?
+Deelvragen in het probleemdomein:
+\begin{enumerate}
+  \item Wat is configuratiedrift binnen on-premises Windows Server-omgevingen en door welke oorzaken ontstaat het in de praktijk?
+  \item Welke concrete risico's voor beveiliging, stabiliteit en compliance brengt configuratiedrift met zich mee?
+  \item Welke beperkingen ervaren systeembeheerders bij het manueel beheren en beveiligen van Server Core-omgevingen ten opzichte van servers met een grafische interface?
+  \item Met welke problemen worden systeembeheerders van een groot bedrijf het vaakst geconfronteerd bij het beheren en beveiligen van een beperkt aantal on-premises Windows Servers?
+\end{enumerate}
+
+Deelvragen in het oplossingsdomein:
+\begin{enumerate}
+  \setcounter{enumi}{4}
+  \item Hoe kunnen on-premises Windows Server 2025-servers veilig en schaalbaar gekoppeld worden aan en centraal beheerd worden via Azure Arc?
+  \item Hoe kan PowerShell DSC, via Azure machine configuration, ingezet worden om Microsoft-best practices en security baselines automatisch te controleren en af te dwingen?
+  \item In welke mate worden bewust aangebrachte afwijkingen in een testomgeving gedetecteerd en automatisch hersteld, en hoe verhoudt dat zich tot de huidige manier van werken met Group Policy?
+  \item Welke technische beperkingen, licentiekosten en randvoorwaarden spelen een rol bij de invoering van Azure Arc en DSC?
+\end{enumerate}
+
+\paragraph{Doelstelling}
+Het concrete eindresultaat bestaat uit drie delen: (1) een reproduceerbare proof of concept waarvan de volledige configuratie als code in een Git-repository staat, (2) een meetrapport dat drie beheeraanpakken objectief vergelijkt op basis van een vaste catalogus van driftscenario's, en (3) een advies met kostenraming voor het casusbedrijf. Het onderzoek is geslaagd wanneer aangetoond kan worden dat de belangrijkste configuratieproblemen uit de casus met de voorgestelde oplossing voorkomen of automatisch hersteld worden, en wanneer met meetbare resultaten duidelijk wordt welke soorten drift de oplossing wel en niet opvangt, wat dat per server kost en onder welke voorwaarden de invoering zinvol is.
 
 %---------- Stand van zaken ---------------------------------------------------
 
 \section{Literatuurstudie}%
 \label{sec:literatuurstudie}
 
-Hier beschrijf je de \emph{state-of-the-art} rondom je gekozen onderzoeksdomein, d.w.z.\ een inleidende, doorlopende tekst over het onderzoeksdomein van je bachelorproef. Je steunt daarbij heel sterk op de professionele \emph{vakliteratuur}, en niet zozeer op populariserende teksten voor een breed publiek. Wat is de huidige stand van zaken in dit domein, en wat zijn nog eventuele open vragen (die misschien de aanleiding waren tot je onderzoeksvraag!)?
+\subsection{Configuratiedrift en configuratiebeheer}
 
-Je mag de titel van deze sectie ook aanpassen (literatuurstudie, stand van zaken, enz.). Zijn er al gelijkaardige onderzoeken gevoerd? Wat concluderen ze? Wat is het verschil met jouw onderzoek?
+NIST beschrijft \emph{security-focused configuration management} als het vastleggen van een goedgekeurde basisconfiguratie (een \emph{baseline}), het beheersen van wijzigingen daarop en het continu bewaken of systemen nog aan die baseline voldoen~\autocite{Johnson2011}. Het controleraamwerk NIST SP 800-53 bevat daarvoor een volledige familie maatregelen (CM, \emph{Configuration Management}), waaronder het bijhouden van een baselineconfiguratie (CM-2), het afdwingen van configuratie-instellingen (CM-6) en het minimaliseren van functionaliteit (CM-7)~\autocite{NIST2020}. Configuratiedrift is dus niet alleen een technisch, maar ook een compliance-probleem: een organisatie die niet kan aantonen dat haar servers aan de baseline voldoen, voldoet zelf niet aan deze maatregelen.
 
-Verwijs bij elke introductie van een term of bewering over het domein naar de vakliteratuur, bijvoorbeeld~\autocite{Hykes2013}! Denk zeker goed na welke werken je refereert en waarom.
+\textcite{Morris2020} beschrijft hoe drift ontstaat wanneer servers met de hand of met eenmalige scripts worden aangepast. Er groeien dan ``sneeuwvlokservers'': systemen die elk net anders zijn, waardoor niemand nog precies weet hoe ze opgebouwd zijn en waardoor elke wijziging een risico wordt. Het antwoord dat hij voorstelt, is \emph{infrastructure as code}: de gewenste toestand declaratief beschrijven in versiebeheer en die toestand automatisch en herhaaldelijk toepassen. In hun systematische mapping study selecteren \textcite{Rahman2019} 32 publicaties over infrastructure as code en delen die in vier onderwerpen in: frameworks en tools, adoptie, empirische studies en testen. Frameworks en tools blijken het best bestudeerde onderwerp, terwijl andere onderwerpen, zoals defecten en beveiligingsproblemen in configuratiecode, volgens de auteurs nog verder onderzoek verdienen~\autocite{Rahman2019}. Voor Windows Server en de hybride tooling van Microsoft vond ik bij het voorbereiden van dit voorstel vooral documentatie van de leverancier zelf, en weinig onafhankelijk meetwerk. Dat is precies de leemte die deze bachelorproef wil aanvullen.
 
-Draag zorg voor correcte literatuurverwijzingen! Een bronvermelding hoort thuis \emph{binnen} de zin waar je je op die bron baseert, dus niet er buiten! Maak meteen een verwijzing als je gebruik maakt van een bron. Doe dit dus \emph{niet} aan het einde van een lange paragraaf. Baseer nooit teveel aansluitende tekst op eenzelfde bron.
+\subsection{Risico's en security baselines}
 
-Als je informatie over bronnen verzamelt in JabRef, zorg er dan voor dat alle nodige info aanwezig is om de bron terug te vinden (zoals uitvoerig besproken in de lessen Research Methods).
+Volgens het Microsoft Digital Defense Report krijgen klanten van Microsoft dagelijks met meer dan 600 miljoen aanvallen te maken, van ransomware tot phishing~\autocite{Microsoft2024DDR}. Het rapport raadt organisaties aan om de meest waarschijnlijke aanvalspaden naar hun kritieke systemen in kaart te brengen en die continu af te sluiten, op basis van onder meer een inventaris van hun systemen en gegevens over kwetsbaarheden~\autocite{Microsoft2024DDR}. Een verkeerd of afwijkend geconfigureerde server kan zo'n aanvalspad openen. Om dat te voorkomen publiceert Microsoft per versie van Windows Server een \emph{security baseline}: een door Microsoft aanbevolen set beveiligingsinstellingen die als vertrekpunt dient voor het hardenen van servers~\autocite{MSBaselines2025}. Het Center for Internet Security biedt met zijn Windows Server 2025-benchmark een onafhankelijk alternatief~\autocite{CIS2025}. Een baseline toepassen is echter een momentopname: zonder continue controle verdwijnt het effect zodra iemand een instelling terugzet.
 
-% Voor literatuurverwijzingen zijn er twee belangrijke commando's:
-% \autocite{KEY} => (Auteur, jaartal) Gebruik dit als de naam van de auteur
-%   geen onderdeel is van de zin.
-% \textcite{KEY} => Auteur (jaartal)  Gebruik dit als de auteursnaam wel een
-%   functie heeft in de zin (bv. ``Uit onderzoek door Doll & Hill (1954) bleek
-%   ...'')
+\subsection{PowerShell Desired State Configuration}
 
-Je mag deze sectie nog verder onderverdelen in subsecties als dit de structuur van de tekst kan verduidelijken.
+PowerShell Desired State Configuration (DSC) is Microsofts declaratieve platform voor configuratiebeheer. De beheerder beschrijft in een configuratie \emph{wat} de gewenste toestand is (bv.\ ``SMBv1 is uitgeschakeld'', ``de dienst Print Spooler is gestopt''), en DSC-resources zorgen voor het \emph{hoe}. Het is daarmee een vorm van infrastructure as code voor Windows~\autocite{Chaganti2014}. \textcite{Chaganti2014} beschrijft hoe de Local Configuration Manager (LCM) op elke node periodiek controleert of de werkelijke toestand nog overeenkomt met de gewenste toestand, dit rapporteert en afwijkingen automatisch kan corrigeren (\emph{ApplyAndAutoCorrect}). Klassieke DSC werkt echter per server of via een eigen pull-server, met beperkte centrale rapportering.
+
+\subsection{Azure Arc en Azure machine configuration}
+
+Azure Arc maakt het mogelijk om servers buiten Azure, zoals on-premises fysieke of virtuele machines, als resource in Azure te registreren via de Connected Machine Agent. Die servers kunnen dan met dezelfde Azure-diensten beheerd worden als virtuele machines in Azure, waaronder Azure Policy, Update Manager en Defender for Cloud~\autocite{MSArc2026}. Azure machine configuration (vroeger \emph{guest configuration}) bouwt hierop verder: het gebruikt DSC-configuraties, verpakt als pakket, om de instellingen binnen het besturingssysteem te auditen of af te dwingen, en rapporteert de compliance centraal via Azure Policy~\autocite{MSMachineConfig2026}. Daarmee komt het klassieke DSC-model samen met een centrale, cloudgebaseerde rapportering.
+
+De tooling evolueert snel. Microsoft heeft aangekondigd dat Azure Automation State Configuration, de oudere cloudgebaseerde DSC-pull-server, op 30 september 2027 stopt en dat klanten moeten overstappen op machine configuration~\autocite{MSAutomationMigration}. Een onderzoek dat op de oude dienst zou bouwen, zou dus meteen achterhaald zijn.
+
+\subsection{OSConfig in Windows Server 2025}
+
+Met Windows Server 2025 introduceerde Microsoft bovendien OSConfig, een lokale tool die de security baseline per serverrol (domeincontroller, lidserver, werkgroepserver) toepast en met \emph{drift control} automatisch afwijkingen herstelt~\autocite{MSOSConfig}. Volgens Microsoft bevat de Windows Server 2025-baseline via OSConfig meer dan 300 beveiligingsinstellingen~\autocite{MSOSConfigBaseline}. Microsoft waarschuwt daarbij uitdrukkelijk voor conflicten: wanneer dezelfde instelling ook via een andere bron (bv.\ een GPO) met een andere waarde wordt beheerd, blijven de instellingen heen en weer wisselen~\autocite{MSOSConfigBaseline}. Dat is een realistisch risico in organisaties die al jaren met Group Policy werken, en het wordt in dit onderzoek bewust getest.
+
+\subsection{Kosten}
+
+Een Arc-registratie op zich is gratis, maar de beheerdiensten zijn dat niet altijd. Azure machine configuration op Arc-servers kost volgens de prijslijst van Microsoft 6 dollar per server per maand, terwijl servers met Windows Server Software Assurance of pay-as-you-go-licenties een aantal beheerfuncties zonder meerkost krijgen~\autocite{AzureArcPricing}. Of de oplossing voor een organisatie betaalbaar is, hangt dus sterk af van haar licentiesituatie. Bijkomende kosten, zoals de opslag van logs en de beheertijd zelf, staan niet in die prijslijst en worden in dit onderzoek apart in kaart gebracht.
+
+\subsection{Positionering van dit onderzoek}
+
+De bronnen die ik tot nu toe vond, beschrijven vooral \emph{hoe} de technologie werkt, niet \emph{hoe goed} ze werkt in een realistische omgeving. Ik vond weinig onafhankelijk onderzoek dat meet welk deel van concrete driftscenario's effectief gedetecteerd en hersteld wordt, hoe lang dat duurt, wat er misloopt (bv.\ bij verlies van internetconnectiviteit of conflicterende GPO's) en wat het kost ten opzichte van de huidige werkwijze. Dit onderzoek levert die meetbare vergelijking.
 
 %---------- Methodologie ------------------------------------------------------
 \section{Methodologie}%
 \label{sec:methodologie}
 
-Hier beschrijf je hoe je van plan bent het onderzoek te voeren. Welke onderzoekstechniek ga je toepassen om elk van je onderzoeksvragen te beantwoorden? Gebruik je hiervoor literatuurstudie, interviews met belanghebbenden (bv.~voor requirements-analyse), experimenten, simulaties, vergelijkende studie, risico-analyse, PoC, \ldots?
+Het onderzoek is een combinatie van een literatuurstudie, een requirementsanalyse, een proof of concept met experimenten en een kostenanalyse. Het verloopt in vijf fasen.
 
-Valt je onderwerp onder één van de typische soorten bachelorproeven die besproken zijn in de lessen Research Methods (bv.\ vergelijkende studie of risico-analyse)? Zorg er dan ook voor dat we duidelijk de verschillende stappen terug vinden die we verwachten in dit soort onderzoek!
+\subsection{Fase 1: Literatuurstudie (week 1–3)}
 
-Vermijd onderzoekstechnieken die geen objectieve, meetbare resultaten kunnen opleveren. Enquêtes, bijvoorbeeld, zijn voor een bachelorproef informatica meestal \textbf{niet geschikt}. De antwoorden zijn eerder meningen dan feiten en in de praktijk blijkt het ook bijzonder moeilijk om voldoende respondenten te vinden. Studenten die een enquête willen voeren, hebben meestal ook geen goede definitie van de populatie, waardoor ook niet kan aangetoond worden dat eventuele resultaten representatief zijn.
+In de eerste fase wordt de literatuurstudie verdiept om deelvragen 1 tot 4 te beantwoorden. Hiervoor worden de NIST-publicaties, de CIS-benchmark, de documentatie van Microsoft Learn en vakliteratuur over infrastructure as code bestudeerd, aangevuld met wetenschappelijke artikels via Google Scholar en IEEE Xplore (zoektermen o.a.\ ``configuration drift'', ``infrastructure as code'', ``desired state configuration''). Om ook de praktijk te kennen, wordt een interview afgenomen met een of twee systeembeheerders over hun huidige werkwijze, de problemen die ze het vaakst ervaren en de soorten drift die ze tegenkomen (deelvraag 4).
 
-Uit dit onderdeel moet duidelijk naar voor komen dat je bachelorproef ook technisch voldoen\-de diepgang zal bevatten. Het zou niet kloppen als een bachelorproef informatica ook door bv.\ een student marketing zou kunnen uitgevoerd worden.
+\emph{Deliverable:} een overzicht van de oorzaken en risico's van drift, de belangrijkste problemen uit de praktijk en een eerste lijst van driftscenario's.
 
-Je beschrijft ook al welke tools (hardware, software, diensten, \ldots) je denkt hiervoor te gebruiken of te ontwikkelen.
+\subsection{Fase 2: Requirements en driftcatalogus (week 3–4)}
 
-Probeer ook een tijdschatting te maken. Hoe lang zal je met elke fase van je onderzoek bezig zijn en wat zijn de concrete \emph{deliverables} in elke fase?
+Op basis van fase 1 worden de requirements voor de oplossing opgesteld en geprioriteerd volgens MoSCoW~\autocite{Miranda2022}. Voorbeelden: detectie van afwijkingen binnen een vooraf bepaalde tijd (\emph{must}), centraal overzicht van alle servers (\emph{must}), werking op Server Core (\emph{must}), automatisch herstel (\emph{should}), werking bij tijdelijk verlies van internetconnectiviteit (\emph{could}).
+
+Daarnaast wordt een vaste \emph{driftcatalogus} opgesteld van ongeveer twintig afwijkingen die later in het lab worden aangebracht. Elke afwijking wordt gekoppeld aan een instelling uit de Microsoft- of CIS-baseline of een NIST-maatregel. Tabel~\ref{tab:drift} geeft een voorlopig overzicht.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    \textbf{Categorie} & \textbf{Voorbeelden van aangebrachte afwijking} \\
+    \midrule
+    Protocollen & SMBv1 opnieuw inschakelen; TLS 1.0/1.1 heractiveren; NTLMv1 toelaten \\
+    Diensten & Print Spooler starten op een domeincontroller; WinRM zonder versleuteling \\
+    Netwerk & Firewallregel die RDP openzet voor elk netwerk; firewallprofiel uitschakelen \\
+    Accounts & Extra lid in de lokale groep Administrators; wachtwoordbeleid verzwakken \\
+    Logging & Auditbeleid uitschakelen; PowerShell-logging uitzetten \\
+    Defender & Uitzondering voor een volledige schijf; real-time protection uit \\
+    Registry & Instelling uit de security baseline manueel terugzetten \\
+    Rollen & Ongewenste Windows-feature installeren (bv.\ Telnet Client) \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Voorlopige driftcatalogus, gegroepeerd per categorie.}
+  \label{tab:drift}
+\end{table}
+
+\emph{Deliverable:} een MoSCoW-tabel met requirements en een driftcatalogus met per scenario een script dat de afwijking aanbrengt en een script dat controleert of ze nog aanwezig is.
+
+\subsection{Fase 3: Opbouw van de testomgeving (week 5–8)}
+
+In een geïsoleerde, gevirtualiseerde omgeving (Hyper-V of Proxmox) wordt de serveromgeving van de casus op kleine schaal nagebouwd (deelvraag 5):
+
+\begin{itemize}
+  \item één domeincontroller (Windows Server 2025, Server Core) met AD DS en DNS;
+  \item drie lidservers (Windows Server 2025, Server Core): een bestandsserver, een webserver met IIS en een applicatieserver;
+  \item één beheerserver met grafische interface en Windows Admin Center;
+  \item een Azure-abonnement (Azure for Students) met Azure Arc, Azure Policy, machine configuration en een Log Analytics-werkruimte.
+\end{itemize}
+
+De volledige opbouw gebeurt met scripts (PowerShell, eventueel aangevuld met Bicep voor de Azure-resources), zodat het lab reproduceerbaar is en alle configuratie in Git staat. De servers worden \emph{op schaal} aan Azure Arc gekoppeld met een service principal en een onboardingscript, zoals dat ook in een productieomgeving zou gebeuren, en niet één voor één via de portal. Er wordt aandacht besteed aan de beveiliging van de koppeling: minimale rechten voor de service principal, uitgaand verkeer via een proxy en het afschermen van de extensies die op de agent mogen draaien.
+
+Op die infrastructuur worden drie beheeraanpakken ingericht, die elk een eigen meetronde krijgen:
+
+\begin{description}
+  \item[A. Referentie (huidige praktijk).] Group Policy met de Microsoft security baseline en manueel beheer, zonder extra tooling. Dit is het vergelijkingspunt.
+  \item[B. Lokaal declaratief beheer.] OSConfig met drift control voor de security baseline en lokale PowerShell DSC-configuraties voor de overige instellingen, zonder cloud.
+  \item[C. Hybride beheer.] Azure Arc met Azure Policy en machine configuration. Eigen DSC-configuraties worden verpakt als machine configuration-pakketten in de modus \emph{ApplyAndAutoCorrect}, aangevuld met de ingebouwde baselinebeleidsregels~\autocite{MSMachineConfig2026}.
+\end{description}
+
+\emph{Deliverable:} een gedocumenteerde, reproduceerbare labomgeving met netwerkschema en alle scripts in de repository (deelvragen 5 en 6).
+
+\subsection{Fase 4: Experimenten (week 9–12)}
+
+Per aanpak worden alle scenario's uit de driftcatalogus automatisch aangebracht op de servers, telkens vanuit een gekende, conforme begintoestand (checkpoint). Elk scenario wordt minstens drie keer herhaald om toevallige verschillen uit te sluiten. Per scenario worden volgende objectieve metingen bijgehouden:
+
+\begin{itemize}
+  \item \textbf{Detectie}: wordt de afwijking gedetecteerd (ja/nee)?
+  \item \textbf{Time to detect}: tijd tussen het aanbrengen en de melding (lokaal of in Azure).
+  \item \textbf{Herstel en time to remediate}: wordt de afwijking automatisch hersteld en hoe snel?
+  \item \textbf{Valse meldingen}: meldingen van niet-conforme servers terwijl er niets gewijzigd werd.
+  \item \textbf{Impact op de server}: CPU- en geheugengebruik van de agents, gemeten met Performance Monitor.
+\end{itemize}
+
+Daarnaast worden enkele \emph{grensscenario's} getest om te zien waar de oplossing tekortschiet en hoe ver ze afstaat van de praktijk: een server die tijdelijk geen internetverbinding heeft, een GPO die een andere waarde afdwingt dan OSConfig of machine configuration, een beheerder met lokale adminrechten die de Arc-agent stopt, en een wijziging die buiten de scope van de configuratie valt (bv.\ een geplande taak). Zo wordt niet alleen aangetoond wat werkt, maar ook wat niet.
+
+\emph{Deliverable:} een dataset met alle meetresultaten en een analyse per aanpak (deelvraag 7).
+
+\subsection{Fase 5: Kostenanalyse, advies en verwerking (week 13–16)}
+
+Voor het casusbedrijf wordt een kostenmodel opgesteld voor 5, 10 en 30 servers, met en zonder Software Assurance~\autocite{AzureArcPricing}. Daarin worden niet alleen de Azure-kosten opgenomen (machine configuration, Log Analytics), maar ook de geschatte beheertijd die nodig is voor de opzet en het onderhoud van elke aanpak, op basis van de tijd die in fase 3 werd geregistreerd. De resultaten worden getoetst aan de MoSCoW-requirements uit fase 2 en vertaald naar een advies (deelvraag 8). Tot slot wordt de scriptie afgewerkt.
+
+\emph{Deliverable:} kostenmodel, advies en de afgewerkte bachelorproef.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    \textbf{Fase} & \textbf{Inhoud} & \textbf{Weken} \\
+    \midrule
+    1 & Literatuurstudie en interview & 1–3 \\
+    2 & Requirements en driftcatalogus & 3–4 \\
+    3 & Opbouw lab en drie aanpakken & 5–8 \\
+    4 & Experimenten en metingen & 9–12 \\
+    5 & Kostenanalyse, advies, scriptie & 13–16 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Tijdsplanning per fase. De literatuurstudie loopt door tijdens het volledige traject.}
+  \label{tab:planning}
+\end{table}
 
 %---------- Verwachte resultaten ----------------------------------------------
 \section{Verwacht resultaat, conclusie}%
 \label{sec:verwachte_resultaten}
 
-Hier beschrijf je welke resultaten je verwacht. Als je metingen en simulaties uitvoert, kan je hier al mock-ups maken van de grafieken samen met de verwachte conclusies. Benoem zeker al je assen en de onderdelen van de grafiek die je gaat gebruiken. Dit zorgt ervoor dat je concreet weet welk soort data je moet verzamelen en hoe je die moet meten.
+Verwacht wordt dat aanpak C (Azure Arc met machine configuration) het grootste deel van de afwijkingen uit de driftcatalogus detecteert en automatisch herstelt, en als enige aanpak een centraal en controleerbaar overzicht geeft over alle servers heen. Aanpak B zal naar verwachting de afwijkingen in de security baseline zeer snel herstellen dankzij OSConfig, maar biedt geen centraal overzicht. Bij aanpak A wordt verwacht dat Group Policy een deel van de registerinstellingen bij de volgende vernieuwing terugzet, maar dat afwijkingen zoals extra lokale administrators, geïnstalleerde features of firewallregels onopgemerkt blijven. Figuur~\ref{fig:mockup} toont hoe de resultaten zullen worden voorgesteld; de waarden zijn fictief.
 
-Wat heeft de doelgroep van je onderzoek aan het resultaat? Op welke manier zorgt jouw bachelorproef voor een meerwaarde?
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      width=\linewidth,
+      height=5.2cm,
+      bar width=5pt,
+      ymin=0, ymax=100,
+      ylabel={Gedetecteerd en hersteld (\%)},
+      ylabel style={font=\scriptsize},
+      symbolic x coords={Protocollen,Diensten,Netwerk,Accounts,Logging,Defender},
+      xtick=data,
+      xticklabel style={font=\scriptsize, rotate=30, anchor=east},
+      yticklabel style={font=\scriptsize},
+      legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, legend columns=3},
+      enlarge x limits=0.1,
+    ]
+      \addplot coordinates {(Protocollen,60) (Diensten,20) (Netwerk,30) (Accounts,40) (Logging,70) (Defender,50)};
+      \addplot coordinates {(Protocollen,95) (Diensten,60) (Netwerk,70) (Accounts,60) (Logging,90) (Defender,90)};
+      \addplot coordinates {(Protocollen,95) (Diensten,90) (Netwerk,85) (Accounts,90) (Logging,90) (Defender,85)};
+      \legend{A: GPO, B: OSConfig/DSC, C: Arc + DSC}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Mock-up van de verwachte resultaten: percentage afwijkingen dat per categorie gedetecteerd en hersteld wordt (fictieve waarden).}
+  \label{fig:mockup}
+\end{figure}
 
-Hier beschrijf je wat je verwacht uit je onderzoek, met de motivatie waarom. Het is \textbf{niet} erg indien uit je onderzoek andere resultaten en conclusies vloeien dan dat je hier beschrijft: het is dan juist interessant om te onderzoeken waarom jouw hypothesen niet overeenkomen met de resultaten.
+Tegelijk wordt verwacht dat de oplossing niet alles opvangt. Wijzigingen buiten de gedefinieerde configuratie blijven onzichtbaar, conflicten met bestaande GPO's kunnen leiden tot instellingen die blijven wisselen, en zonder internetverbinding valt de centrale rapportering weg. Ook de detectietijd hangt af van de evaluatie-interval van de agent, waardoor herstel niet onmiddellijk is. Op het vlak van kosten wordt verwacht dat de oplossing voor organisaties met Software Assurance weinig meerkost heeft, maar dat ze voor andere organisaties per server een structurele maandelijkse kost toevoegt die moet worden afgewogen tegen de bespaarde beheertijd en het verminderde risico.
 
+De meerwaarde voor de doelgroep is een objectief, reproduceerbaar antwoord op een vraag die nu vooral op basis van marketingmateriaal beantwoord wordt: wat vangt deze aanpak in de praktijk wel en niet op, en wat kost het? De systeembeheerders van het casusbedrijf krijgen een kant-en-klare set scripts en configuraties, een eerlijk beeld van de beperkingen en een kostenraming waarmee ze een gefundeerde beslissing kunnen nemen. Andere organisaties met een vergelijkbare on-premises Windows Server-omgeving kunnen dezelfde driftcatalogus gebruiken om hun eigen omgeving te toetsen.
