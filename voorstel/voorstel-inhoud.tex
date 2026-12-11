@@ -19,16 +19,21 @@ In veel organisaties vormen on-premises Windows Servers nog altijd de ruggengraa
 
 In de praktijk gebeurt het configureren van deze servers vaak nog manueel of met losse scripts. Elke wijziging die buiten een gecontroleerd proces gebeurt, zoals een snelle fix tijdens een storing, een poort die ``tijdelijk'' opengezet wordt of een dienst die uitgeschakeld wordt om te testen, laat de server een stukje afwijken van de afgesproken configuratie. Na verloop van tijd ontstaat zo \emph{configuratiedrift}: de werkelijke instellingen wijken geleidelijk af van de oorspronkelijke, veilige toestand, vaak zonder dat iemand het merkt~\autocite{Morris2020}.
 
+\begin{kleurblok}{kleurcasus}
 \paragraph{Doelgroep en casus}
 Dit onderzoek richt zich op de systeembeheerders van een groot bedrijf dat naast zijn overige infrastructuur een beperkt aantal on-premises Windows Servers beheert, zoals domeincontrollers, bestandsservers en enkele applicatieservers. Een deel van die servers draait als Server Core. Omdat het om een klein aantal servers gaat, worden ze vaak manueel beheerd en krijgen ze minder aandacht dan de rest van de infrastructuur, terwijl ze wel kritieke diensten zoals Active Directory leveren. Het bedrijf gebruikt Group Policy, maar heeft geen centraal overzicht van de werkelijke configuratie van elke server en geen automatisch herstel bij afwijkingen. Het overweegt de overstap naar Windows Server 2025 en wil weten of een hybride beheeraanpak met Azure de moeite waard is. % TODO: vervang door een concreet bedrijf indien beschikbaar
+\end{kleurblok}
 
 \paragraph{Onderzoeksvraag}
 De centrale onderzoeksvraag luidt:
 
+\begin{kleurblok}{kleurhoofdvraag}
 \begin{quote}
   \textit{In welke mate kunnen organisaties configuratiedrift binnen on-premises Windows Server 2025-omgevingen voorkomen of minimaliseren met behulp van Azure Arc en PowerShell Desired State Configuration?}
 \end{quote}
+\end{kleurblok}
 
+\begin{kleurblok}{kleurprobleem}
 Deelvragen in het probleemdomein:
 \begin{enumerate}
   \item Wat is configuratiedrift binnen on-premises Windows Server-omgevingen en door welke oorzaken ontstaat het in de praktijk?
@@ -36,7 +41,9 @@ Deelvragen in het probleemdomein:
   \item Welke beperkingen ervaren systeembeheerders bij het manueel beheren en beveiligen van Server Core-omgevingen ten opzichte van servers met een grafische interface?
   \item Met welke problemen worden systeembeheerders van een groot bedrijf het vaakst geconfronteerd bij het beheren en beveiligen van een beperkt aantal on-premises Windows Servers?
 \end{enumerate}
+\end{kleurblok}
 
+\begin{kleurblok}{kleuroplossing}
 Deelvragen in het oplossingsdomein:
 \begin{enumerate}
   \setcounter{enumi}{4}
@@ -45,6 +52,7 @@ Deelvragen in het oplossingsdomein:
   \item In welke mate worden bewust aangebrachte afwijkingen in een testomgeving gedetecteerd en automatisch hersteld, en hoe verhoudt dat zich tot de huidige manier van werken met Group Policy?
   \item Welke technische beperkingen, licentiekosten en randvoorwaarden spelen een rol bij de invoering van Azure Arc en DSC?
 \end{enumerate}
+\end{kleurblok}
 
 \paragraph{Doelstelling}
 Het concrete eindresultaat bestaat uit drie delen: (1) een reproduceerbare proof of concept waarvan de volledige configuratie als code in een Git-repository staat, (2) een meetrapport dat drie beheeraanpakken objectief vergelijkt op basis van een vaste catalogus van driftscenario's, en (3) een advies met kostenraming voor het casusbedrijf. Het onderzoek is geslaagd wanneer aangetoond kan worden dat de belangrijkste configuratieproblemen uit de casus met de voorgestelde oplossing voorkomen of automatisch hersteld worden, en wanneer met meetbare resultaten duidelijk wordt welke soorten drift de oplossing wel en niet opvangt, wat dat per server kost en onder welke voorwaarden de invoering zinvol is.

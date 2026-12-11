@@ -16,6 +16,14 @@
 \pgfplotsset{compat=1.17}
 \sloppy
 
+% Kleuraanduiding van de verplichte onderdelen (vraag van de opleiding)
+\definecolor{kleurcasus}{RGB}{255,243,176}
+\definecolor{kleurhoofdvraag}{RGB}{255,205,210}
+\definecolor{kleurprobleem}{RGB}{200,230,201}
+\definecolor{kleuroplossing}{RGB}{187,222,251}
+\newenvironment{kleurblok}[1]{%
+  \begin{mdframed}[backgroundcolor=#1,linewidth=0pt,innertopmargin=4pt,innerbottommargin=4pt,innerleftmargin=4pt,innerrightmargin=4pt,skipabove=4pt,skipbelow=4pt]}{\end{mdframed}}
+
 % Invoegen bibliografiebestand
 \addbibresource{voorstel.bib}
 
@@ -40,7 +48,8 @@
 % Link naar de GitHub-repository
 \projectrepo{https://github.com/JoeriSchollaert/bachelorproef}
 
-% TODO: Co-promotor (heb ik nog niet).
+% TODO: Co-promotor is nog niet gekend. Vervang "nog niet gekend" zodra je er een hebt:
+\supervisor[Co-promotor]{nog niet gekend}
 % \supervisor[Co-promotor]{V. Naam (Bedrijf, \href{mailto:voornaam.naam@bedrijf.be}{voornaam.naam@bedrijf.be})}
 
 
